@@ -254,3 +254,75 @@
   });
 })();
 
+
+
+(function() {
+  const grid = document.querySelector('.proj-grid');
+  if (!grid) return;
+  const svg = d => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.setAttribute('role', 'dialog');
+  lb.setAttribute('aria-modal', 'true');
+  lb.setAttribute('aria-label', 'Project photo');
+  lb.innerHTML = '<button type="button" class="lb-close" aria-label="Close">' + svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>') + '</button>' +
+    '<button type="button" class="lb-prev" aria-label="Previous photo">' + svg('<path d="m15 18-6-6 6-6"/>') + '</button>' +
+    '<figure><img alt=""><figcaption></figcaption></figure>' +
+    '<button type="button" class="lb-next" aria-label="Next photo">' + svg('<path d="m9 18 6-6-6-6"/>') + '</button>';
+  document.body.appendChild(lb);
+  const img = lb.querySelector('img'), cap = lb.querySelector('figcaption');
+  let list = [], idx = 0, opener = null;
+  const visible = () => Array.from(grid.querySelectorAll('.proj-item[data-full]')).filter(el => el.style.display !== 'none');
+  const show = i => {
+    idx = (i + list.length) % list.length;
+    const el = list[idx];
+    const t = el.querySelector('.title'), l = el.querySelector('.loc');
+    img.src = el.dataset.full;
+    img.alt = el.querySelector('img').alt;
+    cap.innerHTML = '';
+    cap.append(t ? t.textContent : '');
+    if (l) { const s = document.createElement('small'); s.textContent = l.textContent; cap.appendChild(s); }
+  };
+  const open = el => {
+    list = visible(); opener = el;
+    show(list.indexOf(el));
+    lb.classList.add('open');
+    document.documentElement.style.overflow = 'hidden';
+    lb.querySelector('.lb-close').focus();
+  };
+  const close = () => {
+    lb.classList.remove('open');
+    document.documentElement.style.overflow = '';
+    img.removeAttribute('src');
+    if (opener) opener.focus();
+  };
+  grid.addEventListener('click', e => { const el = e.target.closest('.proj-item[data-full]'); if (el) open(el); });
+  grid.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target.closest('.proj-item[data-full]'); if (!el) return;
+    e.preventDefault(); open(el);
+  });
+  lb.querySelector('.lb-close').addEventListener('click', close);
+  lb.querySelector('.lb-prev').addEventListener('click', () => show(idx - 1));
+  lb.querySelector('.lb-next').addEventListener('click', () => show(idx + 1));
+  lb.addEventListener('click', e => { if (e.target === lb) close(); });
+  document.addEventListener('keydown', e => {
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowLeft') show(idx - 1);
+    else if (e.key === 'ArrowRight') show(idx + 1);
+    else if (e.key === 'Tab') {
+      const f = Array.from(lb.querySelectorAll('button'));
+      const i = f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    }
+  });
+  let x0 = null;
+  lb.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1));
+  });
+})();
